@@ -1,0 +1,9 @@
+[build]
+# 允许在非主机平台上安装 toolchain（macOS 上交叉编译 Linux 需要）
+force-non-host = true
+
+[target.x86_64-unknown-linux-musl]
+image = "ghcr.io/cross-rs/x86_64-unknown-linux-musl:0.2.5"
+
+[target.aarch64-unknown-linux-musl]
+image = "ghcr.io/cross-rs/aarch64-unknown-linux-musl:0.2.5"
