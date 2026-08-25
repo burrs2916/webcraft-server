@@ -1,0 +1,61 @@
+[package]
+name = "webcraft-server"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "webcraft-server"
+path = "src/main.rs"
+
+[dependencies]
+webcraft-common = { path = "../common" }
+
+# Web 框架
+axum = { version = "0.7", features = ["json", "query", "form", "multipart"] }
+tokio = { version = "1", features = ["full"] }
+tower = { version = "0.4", features = ["util"] }
+tower-http = { version = "0.5", features = [
+    "fs",
+    "cors",
+    "compression-gzip",
+    "compression-br",
+    "trace",
+    "request-id",
+    "catch-panic",
+] }
+http-body-util = "0.1"
+
+# 数据库（用 tokio-postgres 避免 sqlx 引入 sqlite 导致 workspace 依赖冲突）
+tokio-postgres = { version = "0.7", features = ["with-chrono-0_4", "with-uuid-1", "with-serde_json-1"] }
+bb8 = "0.7"
+bb8-postgres = "0.7"
+postgres-types = { version = "0.2", features = ["derive", "with-chrono-0_4", "with-uuid-1", "with-serde_json-1"] }
+
+# Redis
+redis = { version = "0.27", features = ["tokio-comp", "aio", "r2d2", "connection-manager"] }
+
+# 配置
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+dotenvy = "0.15"
+
+# 日志
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
+
+# 工具
+clap = { version = "4", features = ["derive"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde", "rkyv"] }
+anyhow = "1"
+thiserror = "1"
+argon2 = "0.5"
+rand = "0.8"
+jsonwebtoken = "9"
+async-trait = "0.1"
+md-5 = "0.10"
+
+[dev-dependencies]
+tower = { version = "0.4", features = ["util"] }
+http-body-util = "0.1"

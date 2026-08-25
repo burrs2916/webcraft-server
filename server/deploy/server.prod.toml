@@ -1,0 +1,58 @@
+# ============================================
+# webcraft-server 生产环境配置
+# ============================================
+# 注意：敏感信息（数据库密码、JWT 密钥等）建议通过环境变量设置，
+#       不要直接写在配置文件中。环境变量使用 WC_ 前缀。
+#
+# 环境变量示例：
+#   WC_DATABASE_URL=postgresql://user:pass@localhost:5432/db
+#   WC_JWT_SECRET=your_very_long_secret_key
+# ============================================
+
+[server]
+# 生产环境监听 0.0.0.0，前面放 Nginx 反代
+host = "0.0.0.0"
+port = 18080
+# 工作目录（存放上传文件、静态文件等）
+work_dir = "/opt/webcraft/data"
+# 上传文件目录（相对 work_dir）
+upload_dir = "uploads"
+# 上传文件 URL 前缀（Nginx 反代时对应路径）
+upload_url_prefix = "uploads"
+
+[database]
+# 数据库连接字符串（通过环境变量 WC_DATABASE_URL 覆盖）
+url = "postgresql://webcraft:change_me@localhost:5432/webcraft"
+# 连接池大小（根据服务器内存调整，通常 20-50）
+max_connections = 20
+min_connections = 5
+connect_timeout_secs = 10
+# 启动时自动执行迁移（生产环境建议开启）
+auto_migrate = true
+
+[redis]
+# Redis 连接地址（通过环境变量 WC_REDIS_URL 覆盖）
+url = "redis://:change_me@127.0.0.1:6379/0"
+max_connections = 50
+
+[static_files]
+# 静态文件目录（前端打包产物）
+dir = "dist"
+# SPA 单页应用 fallback
+spa_fallback = true
+# 静态资源缓存 1 小时
+cache_max_age_secs = 3600
+
+[jwt]
+# JWT 密钥（务必通过环境变量 WC_JWT_SECRET 修改！）
+secret = "please_change_via_env_var"
+# Access Token 过期时间（分钟）
+access_token_expire_minutes = 120
+# Refresh Token 过期时间（天）
+refresh_token_expire_days = 7
+token_prefix = "Bearer"
+
+[log]
+# 生产环境用 info 级别 + JSON 格式，方便日志采集
+level = "info"
+json_format = true

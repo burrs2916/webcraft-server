@@ -1,0 +1,42 @@
+# webcraft-server 配置文件
+
+[server]
+# 监听地址
+host = "0.0.0.0"
+# 监听端口
+port = 18080
+# 工作目录（静态文件、插件等相对路径的基准）
+# 留空则使用配置文件所在目录
+work_dir = ""
+
+[database]
+# PostgreSQL 连接字符串
+url = "postgresql://postgres:postgres@localhost:5432/webcraft"
+# 最大连接数
+max_connections = 10
+# 最小连接数
+min_connections = 2
+# 连接超时（秒）
+connect_timeout_secs = 10
+# 启动时自动执行数据库迁移
+auto_migrate = true
+
+[redis]
+# Redis 连接地址
+url = "redis://127.0.0.1:6379/0"
+# 最大连接数
+max_connections = 20
+
+[static_files]
+# 静态文件目录（相对 work_dir）
+dir = "dist"
+# 是否启用 SPA fallback（所有未匹配路径返回 index.html）
+spa_fallback = true
+# 缓存最大年龄（秒），0 表示不缓存
+cache_max_age_secs = 3600
+
+[log]
+# 日志级别：trace / debug / info / warn / error
+level = "info"
+# 是否输出 JSON 格式
+json_format = false

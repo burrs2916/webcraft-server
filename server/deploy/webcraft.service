@@ -1,0 +1,40 @@
+[Unit]
+Description=webcraft-server - 可动态配置的后端引擎
+Documentation=https://github.com/your-org/webcraft
+After=network.target postgresql.service redis.service
+Wants=postgresql.service redis.service
+
+[Service]
+Type=simple
+User=webcraft
+Group=webcraft
+
+# 安装路径
+WorkingDirectory=/opt/webcraft
+ExecStart=/opt/webcraft/webcraft-server --config /etc/webcraft/server.toml --work-dir /opt/webcraft/data
+
+# 重启策略
+Restart=on-failure
+RestartSec=5s
+
+# 资源限制
+LimitNOFILE=65535
+LimitNPROC=4096
+
+# 安全加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/webcraft/data
+
+# 环境变量（可通过 /etc/webcraft/env 覆盖）
+EnvironmentFile=-/etc/webcraft/env
+
+# 日志
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=webcraft
+
+[Install]
+WantedBy=multi-user.target
