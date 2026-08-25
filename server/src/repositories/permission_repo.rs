@@ -12,10 +12,7 @@ pub struct PermissionRepository;
 
 impl PermissionRepository {
     /// 根据 ID 查找权限
-    pub async fn find_by_id(
-        pool: &DbPool,
-        perm_id: Uuid,
-    ) -> anyhow::Result<Option<Permission>> {
+    pub async fn find_by_id(pool: &DbPool, perm_id: Uuid) -> anyhow::Result<Option<Permission>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -36,10 +33,7 @@ impl PermissionRepository {
     }
 
     /// 根据编码查找权限
-    pub async fn find_by_code(
-        pool: &DbPool,
-        code: &str,
-    ) -> anyhow::Result<Option<Permission>> {
+    pub async fn find_by_code(pool: &DbPool, code: &str) -> anyhow::Result<Option<Permission>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -60,9 +54,7 @@ impl PermissionRepository {
     }
 
     /// 获取所有权限列表
-    pub async fn list_all(
-        pool: &DbPool,
-    ) -> anyhow::Result<Vec<Permission>> {
+    pub async fn list_all(pool: &DbPool) -> anyhow::Result<Vec<Permission>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -149,10 +141,7 @@ impl PermissionRepository {
     }
 
     /// 删除权限（软删除）
-    pub async fn delete(
-        pool: &DbPool,
-        perm_id: Uuid,
-    ) -> anyhow::Result<bool> {
+    pub async fn delete(pool: &DbPool, perm_id: Uuid) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let result = conn
             .execute(
@@ -166,10 +155,7 @@ impl PermissionRepository {
     }
 
     /// 检查权限编码是否已存在
-    pub async fn code_exists(
-        pool: &DbPool,
-        code: &str,
-    ) -> anyhow::Result<bool> {
+    pub async fn code_exists(pool: &DbPool, code: &str) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let row = conn
             .query_one(
@@ -313,10 +299,7 @@ impl PermissionRepository {
     }
 
     /// 检查用户是否是超级管理员
-    pub async fn is_super_admin(
-        pool: &DbPool,
-        user_id: Uuid,
-    ) -> anyhow::Result<bool> {
+    pub async fn is_super_admin(pool: &DbPool, user_id: Uuid) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let row = conn
             .query_one(

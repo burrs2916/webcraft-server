@@ -114,7 +114,10 @@ impl HookManager {
     /// 检查某个钩子是否有注册的处理器
     pub async fn has_handlers(&self, hook_name: &str) -> bool {
         let handlers = self.handlers.read().await;
-        handlers.get(hook_name).map(|h| !h.is_empty()).unwrap_or(false)
+        handlers
+            .get(hook_name)
+            .map(|h| !h.is_empty())
+            .unwrap_or(false)
     }
 
     /// 获取所有已注册的钩子名称

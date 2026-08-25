@@ -37,10 +37,7 @@ impl PluginRepository {
     }
 
     /// 根据编码查找插件
-    pub async fn find_by_code(
-        pool: &DbPool,
-        code: &str,
-    ) -> anyhow::Result<Option<PluginEntity>> {
+    pub async fn find_by_code(pool: &DbPool, code: &str) -> anyhow::Result<Option<PluginEntity>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -62,9 +59,7 @@ impl PluginRepository {
     }
 
     /// 获取所有插件列表
-    pub async fn list_all(
-        pool: &DbPool,
-    ) -> anyhow::Result<Vec<PluginEntity>> {
+    pub async fn list_all(pool: &DbPool) -> anyhow::Result<Vec<PluginEntity>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -82,9 +77,7 @@ impl PluginRepository {
     }
 
     /// 获取已启用的插件列表
-    pub async fn list_enabled(
-        pool: &DbPool,
-    ) -> anyhow::Result<Vec<PluginEntity>> {
+    pub async fn list_enabled(pool: &DbPool) -> anyhow::Result<Vec<PluginEntity>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -181,10 +174,7 @@ impl PluginRepository {
     }
 
     /// 删除插件（软删除）
-    pub async fn delete(
-        pool: &DbPool,
-        code: &str,
-    ) -> anyhow::Result<bool> {
+    pub async fn delete(pool: &DbPool, code: &str) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let result = conn
             .execute(
@@ -198,10 +188,7 @@ impl PluginRepository {
     }
 
     /// 检查插件编码是否已存在
-    pub async fn code_exists(
-        pool: &DbPool,
-        code: &str,
-    ) -> anyhow::Result<bool> {
+    pub async fn code_exists(pool: &DbPool, code: &str) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let row = conn
             .query_one(

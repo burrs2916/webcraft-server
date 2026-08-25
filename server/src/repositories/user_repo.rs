@@ -13,10 +13,7 @@ pub struct UserRepository;
 
 impl UserRepository {
     /// 根据用户名查找用户
-    pub async fn find_by_username(
-        pool: &DbPool,
-        username: &str,
-    ) -> anyhow::Result<Option<User>> {
+    pub async fn find_by_username(pool: &DbPool, username: &str) -> anyhow::Result<Option<User>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -37,10 +34,7 @@ impl UserRepository {
     }
 
     /// 根据邮箱查找用户
-    pub async fn find_by_email(
-        pool: &DbPool,
-        email: &str,
-    ) -> anyhow::Result<Option<User>> {
+    pub async fn find_by_email(pool: &DbPool, email: &str) -> anyhow::Result<Option<User>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -61,10 +55,7 @@ impl UserRepository {
     }
 
     /// 根据 ID 查找用户
-    pub async fn find_by_id(
-        pool: &DbPool,
-        user_id: Uuid,
-    ) -> anyhow::Result<Option<User>> {
+    pub async fn find_by_id(pool: &DbPool, user_id: Uuid) -> anyhow::Result<Option<User>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -126,10 +117,7 @@ impl UserRepository {
     }
 
     /// 检查用户名是否已存在
-    pub async fn username_exists(
-        pool: &DbPool,
-        username: &str,
-    ) -> anyhow::Result<bool> {
+    pub async fn username_exists(pool: &DbPool, username: &str) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let row = conn
             .query_one(
@@ -142,10 +130,7 @@ impl UserRepository {
     }
 
     /// 检查邮箱是否已存在
-    pub async fn email_exists(
-        pool: &DbPool,
-        email: &str,
-    ) -> anyhow::Result<bool> {
+    pub async fn email_exists(pool: &DbPool, email: &str) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let row = conn
             .query_one(

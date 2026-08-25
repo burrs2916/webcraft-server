@@ -39,8 +39,7 @@ impl RouteConfig {
             cache_ttl: row.get::<_, Option<i32>>("cache_ttl"),
             enabled: row.get::<_, bool>("enabled"),
             sort_order: row.get::<_, i32>("sort_order"),
-            config_json: row
-                .get::<_, Option<serde_json::Value>>("config_json"),
+            config_json: row.get::<_, Option<serde_json::Value>>("config_json"),
         }
     }
 }

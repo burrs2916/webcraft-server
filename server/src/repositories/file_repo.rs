@@ -12,10 +12,7 @@ pub struct FileRepository;
 
 impl FileRepository {
     /// 根据 ID 查找文件
-    pub async fn find_by_id(
-        pool: &DbPool,
-        file_id: Uuid,
-    ) -> anyhow::Result<Option<FileEntity>> {
+    pub async fn find_by_id(pool: &DbPool, file_id: Uuid) -> anyhow::Result<Option<FileEntity>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -37,10 +34,7 @@ impl FileRepository {
     }
 
     /// 根据 MD5 查找文件（用于秒传）
-    pub async fn find_by_md5(
-        pool: &DbPool,
-        md5: &str,
-    ) -> anyhow::Result<Option<FileEntity>> {
+    pub async fn find_by_md5(pool: &DbPool, md5: &str) -> anyhow::Result<Option<FileEntity>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -162,10 +156,7 @@ impl FileRepository {
     }
 
     /// 删除文件（软删除）
-    pub async fn delete(
-        pool: &DbPool,
-        file_id: Uuid,
-    ) -> anyhow::Result<bool> {
+    pub async fn delete(pool: &DbPool, file_id: Uuid) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let result = conn
             .execute(

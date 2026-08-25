@@ -5,8 +5,8 @@
 use axum::body::Bytes;
 use axum::extract::{Extension, Multipart, Path, Query, State};
 use axum::http::{header, StatusCode};
-use axum::Json;
 use axum::response::{IntoResponse, Response};
+use axum::Json;
 use serde::Serialize;
 use tracing::{info, warn};
 use uuid::Uuid;
@@ -75,10 +75,7 @@ fn success_response<T: Serialize>(data: T) -> Response {
 /// 检查是否是超级管理员
 fn require_super_admin(permissions: &UserPermissions) -> Result<(), Response> {
     if !permissions.is_super_admin {
-        return Err(error_response(
-            StatusCode::FORBIDDEN,
-            "需要超级管理员权限",
-        ));
+        return Err(error_response(StatusCode::FORBIDDEN, "需要超级管理员权限"));
     }
     Ok(())
 }
@@ -86,12 +83,9 @@ fn require_super_admin(permissions: &UserPermissions) -> Result<(), Response> {
 /// 允许的文件扩展名
 const ALLOWED_EXTENSIONS: &[&str] = &[
     // 图片
-    "jpg", "jpeg", "png", "gif", "webp", "svg", "bmp",
-    // 文档
-    "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv",
-    // 压缩包
-    "zip", "rar", "7z", "tar", "gz",
-    // 其他
+    "jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", // 文档
+    "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv", // 压缩包
+    "zip", "rar", "7z", "tar", "gz", // 其他
     "json", "xml",
 ];
 
@@ -346,7 +340,10 @@ pub async fn download_file(
 
     match storage.read_local(&file.path).await {
         Ok(data) => {
-            let mime = file.mime_type.clone().unwrap_or_else(|| "application/octet-stream".to_string());
+            let mime = file
+                .mime_type
+                .clone()
+                .unwrap_or_else(|| "application/octet-stream".to_string());
             let disposition = format!("attachment; filename=\"{}\"", file.name);
 
             (

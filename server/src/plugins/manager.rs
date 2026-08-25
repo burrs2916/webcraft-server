@@ -54,13 +54,10 @@ impl PluginManager {
         let configs = self.configs.read().await;
 
         for (code, plugin) in plugins.iter() {
-            let config = configs
-                .get(code)
-                .cloned()
-                .unwrap_or_else(|| PluginConfig {
-                    enabled: true,
-                    settings: serde_json::json!({}),
-                });
+            let config = configs.get(code).cloned().unwrap_or_else(|| PluginConfig {
+                enabled: true,
+                settings: serde_json::json!({}),
+            });
 
             let ctx = PluginContext::new(app_state.clone(), config.clone());
 
@@ -97,10 +94,12 @@ impl PluginManager {
             .ok_or_else(|| anyhow::anyhow!("插件不存在: {}", code))?;
 
         let mut configs = self.configs.write().await;
-        let config = configs.entry(code.to_string()).or_insert_with(|| PluginConfig {
-            enabled: false,
-            settings: serde_json::json!({}),
-        });
+        let config = configs
+            .entry(code.to_string())
+            .or_insert_with(|| PluginConfig {
+                enabled: false,
+                settings: serde_json::json!({}),
+            });
 
         if config.enabled {
             return Ok(()); // 已启用
@@ -157,7 +156,11 @@ impl PluginManager {
     }
 
     /// 更新插件配置
-    pub async fn update_config(&self, code: &str, settings: serde_json::Value) -> anyhow::Result<()> {
+    pub async fn update_config(
+        &self,
+        code: &str,
+        settings: serde_json::Value,
+    ) -> anyhow::Result<()> {
         let mut configs = self.configs.write().await;
         let config = configs
             .get_mut(code)

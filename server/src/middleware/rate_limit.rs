@@ -46,9 +46,7 @@ pub async fn rate_limit_middleware(
 
     // 检查限流
     match check_rate_limit(&state.redis, &key, &config).await {
-        Ok(true) => {
-            Ok(next.run(request).await)
-        }
+        Ok(true) => Ok(next.run(request).await),
         Ok(false) => {
             warn!("请求被限流: {}", client_ip);
             Err(StatusCode::TOO_MANY_REQUESTS)
@@ -75,7 +73,9 @@ async fn check_rate_limit(
     let window_start = now - config.window_secs * 1000;
 
     // 1. 移除窗口外的记录
-    let _ = redis.zremrangebyscore(key, 0.0, window_start as f64).await?;
+    let _ = redis
+        .zremrangebyscore(key, 0.0, window_start as f64)
+        .await?;
 
     // 2. 统计当前窗口内的请求数
     let count = redis.zcard(key).await?;

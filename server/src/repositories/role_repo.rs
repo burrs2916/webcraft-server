@@ -12,10 +12,7 @@ pub struct RoleRepository;
 
 impl RoleRepository {
     /// 根据 ID 查找角色
-    pub async fn find_by_id(
-        pool: &DbPool,
-        role_id: Uuid,
-    ) -> anyhow::Result<Option<Role>> {
+    pub async fn find_by_id(pool: &DbPool, role_id: Uuid) -> anyhow::Result<Option<Role>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -36,10 +33,7 @@ impl RoleRepository {
     }
 
     /// 根据编码查找角色
-    pub async fn find_by_code(
-        pool: &DbPool,
-        code: &str,
-    ) -> anyhow::Result<Option<Role>> {
+    pub async fn find_by_code(pool: &DbPool, code: &str) -> anyhow::Result<Option<Role>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -60,9 +54,7 @@ impl RoleRepository {
     }
 
     /// 获取所有角色列表
-    pub async fn list_all(
-        pool: &DbPool,
-    ) -> anyhow::Result<Vec<Role>> {
+    pub async fn list_all(pool: &DbPool) -> anyhow::Result<Vec<Role>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -141,10 +133,7 @@ impl RoleRepository {
     }
 
     /// 删除角色（软删除）
-    pub async fn delete(
-        pool: &DbPool,
-        role_id: Uuid,
-    ) -> anyhow::Result<bool> {
+    pub async fn delete(pool: &DbPool, role_id: Uuid) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let result = conn
             .execute(
@@ -158,10 +147,7 @@ impl RoleRepository {
     }
 
     /// 检查角色编码是否已存在
-    pub async fn code_exists(
-        pool: &DbPool,
-        code: &str,
-    ) -> anyhow::Result<bool> {
+    pub async fn code_exists(pool: &DbPool, code: &str) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let row = conn
             .query_one(
@@ -174,10 +160,7 @@ impl RoleRepository {
     }
 
     /// 获取用户的角色列表
-    pub async fn get_user_roles(
-        pool: &DbPool,
-        user_id: Uuid,
-    ) -> anyhow::Result<Vec<Role>> {
+    pub async fn get_user_roles(pool: &DbPool, user_id: Uuid) -> anyhow::Result<Vec<Role>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -206,11 +189,8 @@ impl RoleRepository {
         let tx = conn.transaction().await?;
 
         // 先删除原有角色
-        tx.execute(
-            "DELETE FROM sys_user_roles WHERE user_id = $1",
-            &[&user_id],
-        )
-        .await?;
+        tx.execute("DELETE FROM sys_user_roles WHERE user_id = $1", &[&user_id])
+            .await?;
 
         // 批量插入新角色
         for role_id in role_ids {

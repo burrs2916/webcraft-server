@@ -57,11 +57,7 @@ impl StorageEngine {
     ) -> anyhow::Result<(String, String, i64)> {
         // 生成存储文件名（UUID + 扩展名）
         let ext = Self::get_extension(original_name);
-        let storage_name = format!(
-            "{}{}",
-            Uuid::new_v4().to_string().replace('-', ""),
-            ext
-        );
+        let storage_name = format!("{}{}", Uuid::new_v4().to_string().replace('-', ""), ext);
 
         // 按日期分目录
         let now = chrono::Local::now();
@@ -109,7 +105,11 @@ impl StorageEngine {
 
     /// 生成访问 URL
     pub fn public_url(&self, relative_path: &str) -> String {
-        format!("{}/{}", self.public_url_prefix.trim_end_matches('/'), relative_path)
+        format!(
+            "{}/{}",
+            self.public_url_prefix.trim_end_matches('/'),
+            relative_path
+        )
     }
 
     /// 计算文件 MD5
@@ -136,7 +136,9 @@ impl StorageEngine {
         if ext.is_empty() {
             return false;
         }
-        allowed.iter().any(|a| format!(".{}", a.to_lowercase()) == ext)
+        allowed
+            .iter()
+            .any(|a| format!(".{}", a.to_lowercase()) == ext)
     }
 
     /// 检查文件大小是否超限

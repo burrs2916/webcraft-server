@@ -38,20 +38,35 @@ pub async fn serve(
     if file_path.is_dir() {
         let index_path = file_path.join("index.html");
         if index_path.is_file() {
-            return serve_file_inner(&index_path, state.config.static_files.cache_max_age_secs, &headers).await;
+            return serve_file_inner(
+                &index_path,
+                state.config.static_files.cache_max_age_secs,
+                &headers,
+            )
+            .await;
         }
-        return spa_fallback_response(&full_dir, state.config.static_files.spa_fallback, &headers).await;
+        return spa_fallback_response(&full_dir, state.config.static_files.spa_fallback, &headers)
+            .await;
     }
 
     if !file_path.is_file() {
-        return spa_fallback_response(&full_dir, state.config.static_files.spa_fallback, &headers).await;
+        return spa_fallback_response(&full_dir, state.config.static_files.spa_fallback, &headers)
+            .await;
     }
 
-    serve_file_inner(&file_path, state.config.static_files.cache_max_age_secs, &headers).await
+    serve_file_inner(
+        &file_path,
+        state.config.static_files.cache_max_age_secs,
+        &headers,
+    )
+    .await
 }
 
 /// 安全地解析路径，防止路径穿越攻击
-fn safe_resolve(base_dir: &std::path::Path, requested: &std::path::Path) -> Option<std::path::PathBuf> {
+fn safe_resolve(
+    base_dir: &std::path::Path,
+    requested: &std::path::Path,
+) -> Option<std::path::PathBuf> {
     let base = base_dir.canonicalize().ok()?;
 
     // 对于不存在的路径，逐段检查是否有穿越
@@ -105,10 +120,7 @@ async fn serve_file_inner(
     // 检查 If-None-Match
     if let Some(inm) = headers.get(header::IF_NONE_MATCH) {
         if inm.to_str().unwrap_or("") == etag {
-            return (
-                StatusCode::NOT_MODIFIED,
-                [(header::ETAG, etag)],
-            ).into_response();
+            return (StatusCode::NOT_MODIFIED, [(header::ETAG, etag)]).into_response();
         }
     }
 
@@ -135,7 +147,9 @@ async fn serve_file_inner(
         );
     }
 
-    response.body(Body::from(content)).unwrap_or_else(|_| not_found())
+    response
+        .body(Body::from(content))
+        .unwrap_or_else(|_| not_found())
 }
 
 /// SPA fallback 响应
@@ -159,7 +173,8 @@ fn not_found() -> Response<Body> {
         StatusCode::NOT_FOUND,
         [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
         "404 Not Found",
-    ).into_response()
+    )
+        .into_response()
 }
 
 /// 根据文件扩展名猜测 content-type
@@ -192,8 +207,6 @@ fn generate_etag(path: &std::path::Path) -> Option<String> {
     let meta = std::fs::metadata(path).ok()?;
     let modified = meta.modified().ok()?;
     let size = meta.len();
-    let dur = modified
-        .duration_since(std::time::UNIX_EPOCH)
-        .ok()?;
+    let dur = modified.duration_since(std::time::UNIX_EPOCH).ok()?;
     Some(format!("\"{}-{}\"", dur.as_secs(), size))
 }

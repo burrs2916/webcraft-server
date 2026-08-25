@@ -16,9 +16,13 @@ pub struct DataModelEngine;
 
 impl DataModelEngine {
     /// 创建模型对应的数据库表
-    pub async fn create_table(pool: &DbPool, model: &DataModel, fields: &[DataModelField]) -> anyhow::Result<()> {
+    pub async fn create_table(
+        pool: &DbPool,
+        model: &DataModel,
+        fields: &[DataModelField],
+    ) -> anyhow::Result<()> {
         let table_name = &model.table_name;
-        
+
         // 验证表名安全（只允许字母、数字、下划线）
         if !table_name.chars().all(|c| c.is_alphanumeric() || c == '_') {
             return Err(anyhow::anyhow!("无效的表名: {}", table_name));
@@ -110,10 +114,7 @@ impl DataModelEngine {
         let offset = (page.saturating_sub(1)) * page_size;
 
         // 查询总数
-        let count_sql = format!(
-            "SELECT COUNT(*) FROM {} WHERE {}",
-            table_name, where_clause
-        );
+        let count_sql = format!("SELECT COUNT(*) FROM {} WHERE {}", table_name, where_clause);
 
         let conn = pool.get().get().await?;
         let count_row = conn.query_one(&count_sql, &[]).await?;
@@ -127,7 +128,10 @@ impl DataModelEngine {
 
         let rows = conn.query(&data_sql, &[]).await?;
 
-        let items: Vec<Value> = rows.iter().map(|row| Self::row_to_json(row, &active_fields)).collect();
+        let items: Vec<Value> = rows
+            .iter()
+            .map(|row| Self::row_to_json(row, &active_fields))
+            .collect();
 
         Ok((items, total as u64))
     }
@@ -192,7 +196,8 @@ impl DataModelEngine {
             return Err(anyhow::anyhow!("没有有效的字段数据"));
         }
 
-        let active_fields_for_select: Vec<&DataModelField> = fields.iter().filter(|f| f.is_active()).collect();
+        let active_fields_for_select: Vec<&DataModelField> =
+            fields.iter().filter(|f| f.is_active()).collect();
         let select_cols = Self::build_select_columns(&active_fields_for_select);
 
         let sql = format!(
@@ -204,10 +209,22 @@ impl DataModelEngine {
         );
 
         let conn = pool.get().get().await?;
-        let row = conn.query_one(&sql, &values.iter().map(|v| v.as_ref() as &(dyn tokio_postgres::types::ToSql + Sync)).collect::<Vec<_>>()).await?;
+        let row = conn
+            .query_one(
+                &sql,
+                &values
+                    .iter()
+                    .map(|v| v.as_ref() as &(dyn tokio_postgres::types::ToSql + Sync))
+                    .collect::<Vec<_>>(),
+            )
+            .await?;
 
         let result = Self::row_to_json(&row, &active_fields_for_select);
-        info!("创建记录成功: {} -> {}", table_name, result.get("id").and_then(|v| v.as_str()).unwrap_or(""));
+        info!(
+            "创建记录成功: {} -> {}",
+            table_name,
+            result.get("id").and_then(|v| v.as_str()).unwrap_or("")
+        );
 
         Ok(result)
     }
@@ -246,7 +263,8 @@ impl DataModelEngine {
         // 添加 updated_at
         sets.push("updated_at = NOW()".to_string());
 
-        let active_fields_for_select: Vec<&DataModelField> = fields.iter().filter(|f| f.is_active()).collect();
+        let active_fields_for_select: Vec<&DataModelField> =
+            fields.iter().filter(|f| f.is_active()).collect();
         let select_cols = Self::build_select_columns(&active_fields_for_select);
 
         let where_cond = if model.soft_delete {
@@ -267,7 +285,15 @@ impl DataModelEngine {
         values.push(Box::new(id));
 
         let conn = pool.get().get().await?;
-        let result = conn.query_opt(&sql, &values.iter().map(|v| v.as_ref() as &(dyn tokio_postgres::types::ToSql + Sync)).collect::<Vec<_>>()).await?;
+        let result = conn
+            .query_opt(
+                &sql,
+                &values
+                    .iter()
+                    .map(|v| v.as_ref() as &(dyn tokio_postgres::types::ToSql + Sync))
+                    .collect::<Vec<_>>(),
+            )
+            .await?;
 
         match result {
             Some(row) => {
@@ -279,11 +305,7 @@ impl DataModelEngine {
     }
 
     /// 通用删除
-    pub async fn delete(
-        pool: &DbPool,
-        model: &DataModel,
-        id: Uuid,
-    ) -> anyhow::Result<bool> {
+    pub async fn delete(pool: &DbPool, model: &DataModel, id: Uuid) -> anyhow::Result<bool> {
         let table_name = &model.table_name;
 
         let sql = if model.soft_delete {
@@ -335,7 +357,9 @@ impl DataModelEngine {
             if !kw.is_empty() {
                 let search_fields: Vec<&DataModelField> = fields
                     .iter()
-                    .filter(|f| f.searchable && matches!(f.field_type, FieldType::String | FieldType::Text))
+                    .filter(|f| {
+                        f.searchable && matches!(f.field_type, FieldType::String | FieldType::Text)
+                    })
                     .copied()
                     .collect();
 
@@ -343,7 +367,13 @@ impl DataModelEngine {
                     // 使用 ILIKE 进行模糊搜索（简化实现，生产环境建议用全文检索）
                     let search_conditions: Vec<String> = search_fields
                         .iter()
-                        .map(|f| format!("{}::text ILIKE '%' || '{}' || '%'", f.column_name, kw.replace('\'', "''")))
+                        .map(|f| {
+                            format!(
+                                "{}::text ILIKE '%' || '{}' || '%'",
+                                f.column_name,
+                                kw.replace('\'', "''")
+                            )
+                        })
                         .collect();
                     conditions.push(format!("({})", search_conditions.join(" OR ")));
                 }
@@ -358,9 +388,16 @@ impl DataModelEngine {
     }
 
     /// 构建 ORDER BY
-    fn build_order_by(fields: &[&DataModelField], sort_by: Option<&str>, sort_order: Option<&str>) -> String {
+    fn build_order_by(
+        fields: &[&DataModelField],
+        sort_by: Option<&str>,
+        sort_order: Option<&str>,
+    ) -> String {
         if let Some(sort_field_code) = sort_by {
-            if let Some(field) = fields.iter().find(|f| f.code == sort_field_code && f.sortable) {
+            if let Some(field) = fields
+                .iter()
+                .find(|f| f.code == sort_field_code && f.sortable)
+            {
                 let order = match sort_order.unwrap_or("asc").to_lowercase().as_str() {
                     "desc" => "DESC",
                     _ => "ASC",
@@ -388,11 +425,17 @@ impl DataModelEngine {
 
         // created_at
         let created_at: chrono::DateTime<chrono::Utc> = row.get("created_at");
-        map.insert("created_at".to_string(), Value::String(created_at.to_rfc3339()));
+        map.insert(
+            "created_at".to_string(),
+            Value::String(created_at.to_rfc3339()),
+        );
 
         // updated_at
         let updated_at: chrono::DateTime<chrono::Utc> = row.get("updated_at");
-        map.insert("updated_at".to_string(), Value::String(updated_at.to_rfc3339()));
+        map.insert(
+            "updated_at".to_string(),
+            Value::String(updated_at.to_rfc3339()),
+        );
 
         Value::Object(map)
     }
@@ -418,7 +461,9 @@ impl DataModelEngine {
             FieldType::Float => {
                 let v: Option<f64> = row.get(col.as_str());
                 match v {
-                    Some(n) => serde_json::Number::from_f64(n).map(Value::Number).unwrap_or(Value::Null),
+                    Some(n) => serde_json::Number::from_f64(n)
+                        .map(Value::Number)
+                        .unwrap_or(Value::Null),
                     None => Value::Null,
                 }
             }
@@ -458,7 +503,10 @@ impl DataModelEngine {
     }
 
     /// 将 JSON 值转换为 SQL 参数
-    fn json_to_sql_value(val: &Value, field_type: &FieldType) -> Box<dyn tokio_postgres::types::ToSql + Sync + Send> {
+    fn json_to_sql_value(
+        val: &Value,
+        field_type: &FieldType,
+    ) -> Box<dyn tokio_postgres::types::ToSql + Sync + Send> {
         match field_type {
             FieldType::String | FieldType::Text => {
                 let s = val.as_str().unwrap_or("").to_string();
@@ -501,7 +549,8 @@ impl DataModelEngine {
         pool: &DbPool,
         model_code: &str,
     ) -> anyhow::Result<(DataModel, Vec<DataModelField>)> {
-        let model = DataModelRepository::find_by_code(pool, model_code).await?
+        let model = DataModelRepository::find_by_code(pool, model_code)
+            .await?
             .ok_or_else(|| anyhow::anyhow!("数据模型不存在: {}", model_code))?;
 
         let fields = DataModelRepository::get_model_fields(pool, model.id).await?;
@@ -519,7 +568,11 @@ impl DataModelEngine {
         if !table_name.chars().all(|c| c.is_alphanumeric() || c == '_') {
             return Err(anyhow::anyhow!("无效的表名: {}", table_name));
         }
-        if !field.column_name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+        if !field
+            .column_name
+            .chars()
+            .all(|c| c.is_alphanumeric() || c == '_')
+        {
             return Err(anyhow::anyhow!("无效的列名: {}", field.column_name));
         }
 
@@ -546,10 +599,7 @@ impl DataModelEngine {
 
         // NOT NULL 约束（有默认值时才能设置）
         if field.required && field.default_value.is_some() {
-            sql_parts.push(format!(
-                "ALTER COLUMN {} SET NOT NULL",
-                field.column_name
-            ));
+            sql_parts.push(format!("ALTER COLUMN {} SET NOT NULL", field.column_name));
         }
 
         let conn = pool.get().get().await?;

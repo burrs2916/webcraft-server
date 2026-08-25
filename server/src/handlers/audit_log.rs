@@ -4,9 +4,9 @@
 
 use axum::extract::{Extension, Path, Query, State};
 use axum::http::{header, StatusCode};
-use axum::Json;
 use axum::response::IntoResponse;
 use axum::response::Response;
+use axum::Json;
 use serde::Serialize;
 use tracing::warn;
 use uuid::Uuid;
@@ -73,10 +73,7 @@ fn success_response<T: Serialize>(data: T) -> Response {
 /// 检查是否是超级管理员
 fn require_super_admin(permissions: &UserPermissions) -> Result<(), Response> {
     if !permissions.is_super_admin {
-        return Err(error_response(
-            StatusCode::FORBIDDEN,
-            "需要超级管理员权限",
-        ));
+        return Err(error_response(StatusCode::FORBIDDEN, "需要超级管理员权限"));
     }
     Ok(())
 }

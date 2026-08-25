@@ -4,9 +4,9 @@
 
 use axum::extract::{Extension, Path, State};
 use axum::http::{header, StatusCode};
-use axum::Json;
 use axum::response::IntoResponse;
 use axum::response::Response;
+use axum::Json;
 use serde::Serialize;
 use tracing::{info, warn};
 
@@ -70,10 +70,7 @@ fn success_response<T: Serialize>(data: T) -> Response {
 /// 检查是否是超级管理员
 fn require_super_admin(permissions: &UserPermissions) -> Result<(), Response> {
     if !permissions.is_super_admin {
-        return Err(error_response(
-            StatusCode::FORBIDDEN,
-            "需要超级管理员权限",
-        ));
+        return Err(error_response(StatusCode::FORBIDDEN, "需要超级管理员权限"));
     }
     Ok(())
 }
@@ -92,7 +89,10 @@ pub async fn list_plugins(
     match PluginRepository::list_all(&state.db).await {
         Ok(plugins) => {
             let total = plugins.len();
-            success_response(ListResponse { items: plugins, total })
+            success_response(ListResponse {
+                items: plugins,
+                total,
+            })
         }
         Err(e) => {
             warn!("获取插件列表失败: {}", e);
@@ -144,13 +144,8 @@ pub async fn update_plugin_config(
         _ => {}
     }
 
-    match PluginRepository::update_config(
-        &state.db,
-        &code,
-        req.enabled,
-        req.settings.as_ref(),
-    )
-    .await
+    match PluginRepository::update_config(&state.db, &code, req.enabled, req.settings.as_ref())
+        .await
     {
         Ok(Some(plugin)) => {
             info!("插件配置更新成功: {}", code);

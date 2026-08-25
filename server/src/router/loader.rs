@@ -2,8 +2,8 @@
 //!
 //! 从数据库加载路由配置，构建 axum Router。
 
-use axum::Router;
 use axum::middleware::from_fn_with_state;
+use axum::Router;
 use tracing::{info, warn};
 
 use crate::handlers::{self, audit_log, auth, data_model, file_upload, plugin, rbac, static_file};
@@ -61,7 +61,10 @@ impl RouteLoader {
         router
             .route("/api/auth/register", axum::routing::post(auth::register))
             .route("/api/auth/login", axum::routing::post(auth::login))
-            .route("/api/auth/refresh", axum::routing::post(auth::refresh_token))
+            .route(
+                "/api/auth/refresh",
+                axum::routing::post(auth::refresh_token),
+            )
     }
 
     /// 注册需要认证的路由组
@@ -69,14 +72,31 @@ impl RouteLoader {
         let protected_routes = Router::new()
             .route("/api/auth/me", axum::routing::get(auth::me))
             .route("/api/auth/roles", axum::routing::get(rbac::my_roles))
-            .route("/api/auth/permissions", axum::routing::get(rbac::my_permissions))
+            .route(
+                "/api/auth/permissions",
+                axum::routing::get(rbac::my_permissions),
+            )
             // 动态数据 CRUD API（面向业务用户）
-            .route("/api/data/:model_code", axum::routing::get(data_model::data_list).post(data_model::data_create))
-            .route("/api/data/:model_code/:id", axum::routing::get(data_model::data_get).put(data_model::data_update).delete(data_model::data_delete))
+            .route(
+                "/api/data/:model_code",
+                axum::routing::get(data_model::data_list).post(data_model::data_create),
+            )
+            .route(
+                "/api/data/:model_code/:id",
+                axum::routing::get(data_model::data_get)
+                    .put(data_model::data_update)
+                    .delete(data_model::data_delete),
+            )
             // 文件上传/下载
-            .route("/api/files/upload", axum::routing::post(file_upload::upload_file))
+            .route(
+                "/api/files/upload",
+                axum::routing::post(file_upload::upload_file),
+            )
             .route("/api/files/:id", axum::routing::get(file_upload::get_file))
-            .route("/api/files/:id/download", axum::routing::get(file_upload::download_file))
+            .route(
+                "/api/files/:id/download",
+                axum::routing::get(file_upload::download_file),
+            )
             .route_layer(from_fn_with_state(state.clone(), auth_middleware))
             .route_layer(from_fn_with_state(state.clone(), permission_middleware));
 
@@ -88,32 +108,95 @@ impl RouteLoader {
         // 角色管理 + 数据模型管理
         let admin_routes = Router::new()
             // 角色 CRUD
-            .route("/api/admin/roles", axum::routing::get(rbac::list_roles).post(rbac::create_role))
-            .route("/api/admin/roles/:id", axum::routing::get(rbac::get_role).put(rbac::update_role).delete(rbac::delete_role))
+            .route(
+                "/api/admin/roles",
+                axum::routing::get(rbac::list_roles).post(rbac::create_role),
+            )
+            .route(
+                "/api/admin/roles/:id",
+                axum::routing::get(rbac::get_role)
+                    .put(rbac::update_role)
+                    .delete(rbac::delete_role),
+            )
             // 权限 CRUD
-            .route("/api/admin/permissions", axum::routing::get(rbac::list_permissions).post(rbac::create_permission))
-            .route("/api/admin/permissions/:id", axum::routing::get(rbac::get_permission).put(rbac::update_permission).delete(rbac::delete_permission))
+            .route(
+                "/api/admin/permissions",
+                axum::routing::get(rbac::list_permissions).post(rbac::create_permission),
+            )
+            .route(
+                "/api/admin/permissions/:id",
+                axum::routing::get(rbac::get_permission)
+                    .put(rbac::update_permission)
+                    .delete(rbac::delete_permission),
+            )
             // 角色-权限关联
-            .route("/api/admin/roles/:role_id/permissions", axum::routing::get(rbac::get_role_permissions).post(rbac::assign_permissions_to_role))
+            .route(
+                "/api/admin/roles/:role_id/permissions",
+                axum::routing::get(rbac::get_role_permissions)
+                    .post(rbac::assign_permissions_to_role),
+            )
             // 用户-角色关联
-            .route("/api/admin/users/:user_id/roles", axum::routing::get(rbac::get_user_roles).post(rbac::assign_roles_to_user))
+            .route(
+                "/api/admin/users/:user_id/roles",
+                axum::routing::get(rbac::get_user_roles).post(rbac::assign_roles_to_user),
+            )
             // 数据模型 CRUD
-            .route("/api/admin/data-models", axum::routing::get(data_model::list_models).post(data_model::create_model))
-            .route("/api/admin/data-models/:id", axum::routing::get(data_model::get_model).put(data_model::update_model).delete(data_model::delete_model))
+            .route(
+                "/api/admin/data-models",
+                axum::routing::get(data_model::list_models).post(data_model::create_model),
+            )
+            .route(
+                "/api/admin/data-models/:id",
+                axum::routing::get(data_model::get_model)
+                    .put(data_model::update_model)
+                    .delete(data_model::delete_model),
+            )
             // 模型字段 CRUD
-            .route("/api/admin/data-models/:model_id/fields", axum::routing::get(data_model::list_fields).post(data_model::create_field))
-            .route("/api/admin/data-models/:model_id/fields/:field_id", axum::routing::get(data_model::get_field).put(data_model::update_field).delete(data_model::delete_field))
+            .route(
+                "/api/admin/data-models/:model_id/fields",
+                axum::routing::get(data_model::list_fields).post(data_model::create_field),
+            )
+            .route(
+                "/api/admin/data-models/:model_id/fields/:field_id",
+                axum::routing::get(data_model::get_field)
+                    .put(data_model::update_field)
+                    .delete(data_model::delete_field),
+            )
             // 插件管理
-            .route("/api/admin/plugins", axum::routing::get(plugin::list_plugins))
-            .route("/api/admin/plugins/:code", axum::routing::get(plugin::get_plugin).put(plugin::update_plugin_config))
-            .route("/api/admin/plugins/:code/enable", axum::routing::post(plugin::enable_plugin))
-            .route("/api/admin/plugins/:code/disable", axum::routing::post(plugin::disable_plugin))
+            .route(
+                "/api/admin/plugins",
+                axum::routing::get(plugin::list_plugins),
+            )
+            .route(
+                "/api/admin/plugins/:code",
+                axum::routing::get(plugin::get_plugin).put(plugin::update_plugin_config),
+            )
+            .route(
+                "/api/admin/plugins/:code/enable",
+                axum::routing::post(plugin::enable_plugin),
+            )
+            .route(
+                "/api/admin/plugins/:code/disable",
+                axum::routing::post(plugin::disable_plugin),
+            )
             // 审计日志
-            .route("/api/admin/audit-logs", axum::routing::get(audit_log::list_audit_logs))
-            .route("/api/admin/audit-logs/:id", axum::routing::get(audit_log::get_audit_log))
+            .route(
+                "/api/admin/audit-logs",
+                axum::routing::get(audit_log::list_audit_logs),
+            )
+            .route(
+                "/api/admin/audit-logs/:id",
+                axum::routing::get(audit_log::get_audit_log),
+            )
             // 文件管理
-            .route("/api/admin/files", axum::routing::get(file_upload::list_files))
-            .route("/api/admin/files/:id", axum::routing::delete(file_upload::delete_file))
+            .route(
+                "/api/admin/files",
+                axum::routing::get(file_upload::list_files),
+            )
+            .route(
+                "/api/admin/files/:id",
+                axum::routing::delete(file_upload::delete_file),
+            )
             .route_layer(from_fn_with_state(state.clone(), auth_middleware))
             .route_layer(from_fn_with_state(state.clone(), permission_middleware));
 
@@ -122,9 +205,12 @@ impl RouteLoader {
 
     /// 从数据库加载路由配置
     async fn load_from_db(state: &AppState) -> Result<Vec<RouteConfig>, anyhow::Error> {
-        let conn = state.db.get().get().await.map_err(|e| {
-            anyhow::anyhow!("获取数据库连接失败: {}", e)
-        })?;
+        let conn = state
+            .db
+            .get()
+            .get()
+            .await
+            .map_err(|e| anyhow::anyhow!("获取数据库连接失败: {}", e))?;
 
         let rows = conn
             .query(
@@ -147,20 +233,14 @@ impl RouteLoader {
         // 静态文件服务：特殊处理，用通配路径
         if route.handler == "static.serve" {
             // 处理根路径
-            router = router.route(
-                &route.path,
-                axum::routing::get(static_file::serve),
-            );
+            router = router.route(&route.path, axum::routing::get(static_file::serve));
             // 处理子路径通配
             let wildcard_path = if route.path == "/" {
                 "/{*path}".to_string()
             } else {
                 format!("{}/{{*path}}", route.path.trim_end_matches('/'))
             };
-            router = router.route(
-                &wildcard_path,
-                axum::routing::get(static_file::serve),
-            );
+            router = router.route(&wildcard_path, axum::routing::get(static_file::serve));
             return router;
         }
 
@@ -171,7 +251,10 @@ impl RouteLoader {
             router = router.route(&route.path, mr);
             info!("  注册路由: {} {} -> {}", method, route.path, route.handler);
         } else {
-            warn!("  跳过未知 handler: {} {} -> {}", method, route.path, route.handler);
+            warn!(
+                "  跳过未知 handler: {} {} -> {}",
+                method, route.path, route.handler
+            );
         }
 
         router

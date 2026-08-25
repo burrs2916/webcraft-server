@@ -109,7 +109,15 @@ impl SystemSeeder {
             match RoleRepository::find_by_code(pool, code).await {
                 Ok(Some(_)) => continue,
                 Ok(None) => {
-                    match RoleRepository::create(pool, name, code, Some(description), Some(*sort_order)).await {
+                    match RoleRepository::create(
+                        pool,
+                        name,
+                        code,
+                        Some(description),
+                        Some(*sort_order),
+                    )
+                    .await
+                    {
                         Ok(_) => count += 1,
                         Err(e) => warn!("创建角色失败: {} - {}", code, e),
                     }

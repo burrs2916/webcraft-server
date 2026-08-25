@@ -4,14 +4,16 @@
 
 use axum::extract::{Extension, State};
 use axum::http::{header, StatusCode};
-use axum::Json;
 use axum::response::IntoResponse;
 use axum::response::Response;
+use axum::Json;
 use serde::Serialize;
 use tracing::{info, warn};
 
 use crate::middleware::auth::AuthUser;
-use crate::models::user::{LoginRequest, LoginResponse, RefreshTokenRequest, RegisterRequest, UserInfo};
+use crate::models::user::{
+    LoginRequest, LoginResponse, RefreshTokenRequest, RegisterRequest, UserInfo,
+};
 use crate::repositories::user_repo::UserRepository;
 use crate::state::AppState;
 use crate::utils::hash;
@@ -74,10 +76,7 @@ fn created_response<T: Serialize>(data: T) -> Response {
 }
 
 /// 用户注册
-pub async fn register(
-    State(state): State<AppState>,
-    Json(req): Json<RegisterRequest>,
-) -> Response {
+pub async fn register(State(state): State<AppState>, Json(req): Json<RegisterRequest>) -> Response {
     // 验证用户名
     if req.username.trim().is_empty() {
         return error_response(StatusCode::BAD_REQUEST, "用户名不能为空");
@@ -123,7 +122,15 @@ pub async fn register(
     let email_str = req.email.as_deref();
     let nickname_str = req.nickname.as_deref();
 
-    match UserRepository::create(&state.db, &req.username, &req.password, email_str, nickname_str).await {
+    match UserRepository::create(
+        &state.db,
+        &req.username,
+        &req.password,
+        email_str,
+        nickname_str,
+    )
+    .await
+    {
         Ok(user) => {
             info!("用户注册成功: {}", user.username);
             let user_info = UserInfo::from(user);
@@ -137,10 +144,7 @@ pub async fn register(
 }
 
 /// 用户登录
-pub async fn login(
-    State(state): State<AppState>,
-    Json(req): Json<LoginRequest>,
-) -> Response {
+pub async fn login(State(state): State<AppState>, Json(req): Json<LoginRequest>) -> Response {
     // 查找用户
     let user = match UserRepository::find_by_username(&state.db, &req.username).await {
         Ok(Some(user)) => user,
@@ -261,9 +265,7 @@ pub async fn me(
             let user_info = UserInfo::from(user);
             success_response(user_info)
         }
-        Ok(None) => {
-            error_response(StatusCode::NOT_FOUND, "用户不存在")
-        }
+        Ok(None) => error_response(StatusCode::NOT_FOUND, "用户不存在"),
         Err(e) => {
             warn!("查询用户失败: {}", e);
             error_response(StatusCode::INTERNAL_SERVER_ERROR, "服务器内部错误")

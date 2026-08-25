@@ -122,10 +122,7 @@ async fn ensure_database_exists(database_url: &str) -> anyhow::Result<()> {
             });
 
             let result = client
-                .query_one(
-                    "SELECT 1 FROM pg_database WHERE datname = $1",
-                    &[&db_name],
-                )
+                .query_one("SELECT 1 FROM pg_database WHERE datname = $1", &[&db_name])
                 .await;
 
             if result.is_err() {

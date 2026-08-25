@@ -4,8 +4,8 @@
 
 use bb8::Pool;
 use bb8_postgres::PostgresConnectionManager;
-use tokio_postgres::NoTls;
 use std::time::Duration;
+use tokio_postgres::NoTls;
 
 use crate::config::DatabaseConfig;
 

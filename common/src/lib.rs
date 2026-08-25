@@ -59,7 +59,10 @@ fn default_static_dir() -> String {
 }
 
 fn default_allowed_roles() -> Vec<String> {
-    DEFAULT_ALLOWED_ROLES.iter().map(|s| s.to_string()).collect()
+    DEFAULT_ALLOWED_ROLES
+        .iter()
+        .map(|s| s.to_string())
+        .collect()
 }
 
 /// 解析并校验 server.toml（旧版极简结构）。
@@ -329,7 +332,9 @@ fn validate_full(config: &AppConfig) -> Result<(), String> {
     if config.database.url.trim().is_empty() {
         return Err("[database] url 不能为空".into());
     }
-    if !config.database.url.starts_with("postgresql://") && !config.database.url.starts_with("postgres://") {
+    if !config.database.url.starts_with("postgresql://")
+        && !config.database.url.starts_with("postgres://")
+    {
         return Err("[database] url 必须是 postgresql:// 协议".into());
     }
     if config.database.max_connections == 0 {
@@ -385,11 +390,7 @@ pub fn generate_jwt_secret() -> String {
 }
 
 /// 快速生成一份生产可用的默认配置（密钥随机生成）
-pub fn default_production_config(
-    port: u16,
-    db_url: &str,
-    redis_url: &str,
-) -> AppConfig {
+pub fn default_production_config(port: u16, db_url: &str, redis_url: &str) -> AppConfig {
     AppConfig {
         server: ServerSection {
             host: default_host(),

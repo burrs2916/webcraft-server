@@ -63,14 +63,14 @@ pub async fn permission_middleware(
     };
 
     // 获取用户权限编码列表
-    let permissions = match PermissionRepository::get_user_permission_codes(&state.db, user_id).await
-    {
-        Ok(perm_list) => perm_list.into_iter().collect(),
-        Err(e) => {
-            warn!("获取用户权限失败: {}", e);
-            return Err(forbidden_response("获取用户权限失败"));
-        }
-    };
+    let permissions =
+        match PermissionRepository::get_user_permission_codes(&state.db, user_id).await {
+            Ok(perm_list) => perm_list.into_iter().collect(),
+            Err(e) => {
+                warn!("获取用户权限失败: {}", e);
+                return Err(forbidden_response("获取用户权限失败"));
+            }
+        };
 
     let user_permissions = UserPermissions {
         roles,

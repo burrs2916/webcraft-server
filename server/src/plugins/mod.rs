@@ -12,8 +12,8 @@
 //! # 编写插件
 //! 实现 `Plugin` trait 并在系统启动时注册即可。
 
-pub mod plugin;
 pub mod manager;
+pub mod plugin;
 
-pub use plugin::{Plugin, PluginInfo, PluginConfig, PluginContext};
 pub use manager::PluginManager;
+pub use plugin::{Plugin, PluginConfig, PluginContext, PluginInfo};

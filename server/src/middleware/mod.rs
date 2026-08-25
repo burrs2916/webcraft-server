@@ -3,11 +3,11 @@
 //! 统一管理所有中间件的构建和配置。
 
 use axum::http::Method;
-use tower_http::cors::{Any, CorsLayer};
-use tower_http::compression::CompressionLayer;
-use tower_http::trace::TraceLayer;
-use tower_http::request_id::{MakeRequestUuid, SetRequestIdLayer};
 use tower_http::catch_panic::CatchPanicLayer;
+use tower_http::compression::CompressionLayer;
+use tower_http::cors::{Any, CorsLayer};
+use tower_http::request_id::{MakeRequestUuid, SetRequestIdLayer};
+use tower_http::trace::TraceLayer;
 
 pub mod auth;
 pub mod permission;
@@ -33,9 +33,7 @@ pub fn cors_layer() -> CorsLayer {
 }
 
 /// 构建请求追踪中间件
-pub fn trace_layer() -> TraceLayer<
-    tower_http::trace::HttpMakeClassifier,
-> {
+pub fn trace_layer() -> TraceLayer<tower_http::trace::HttpMakeClassifier> {
     TraceLayer::new_for_http()
 }
 

@@ -37,12 +37,7 @@ impl CacheUtil {
     }
 
     /// 设置缓存值
-    pub async fn set<T: serde::Serialize>(
-        redis: &RedisPool,
-        key: &str,
-        value: &T,
-        ttl: u64,
-    ) {
+    pub async fn set<T: serde::Serialize>(redis: &RedisPool, key: &str, value: &T, ttl: u64) {
         match serde_json::to_string(value) {
             Ok(json_str) => {
                 if let Err(e) = redis.set(key, &json_str).await {

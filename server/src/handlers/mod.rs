@@ -76,9 +76,7 @@ pub fn all_handlers() -> Vec<(&'static str, HandlerFactory)> {
 /// 后续可以优化为更灵活的动态分发。
 pub fn build_method_router(handler_name: &str, method: &str) -> Option<MethodRouter<AppState>> {
     match (handler_name, method.to_uppercase().as_str()) {
-        ("health.check", "GET") => {
-            Some(axum::routing::get(health::check))
-        }
+        ("health.check", "GET") => Some(axum::routing::get(health::check)),
         ("static.serve", "GET") => {
             // 静态文件服务需要匹配路径通配符，由路由引擎特殊处理
             None

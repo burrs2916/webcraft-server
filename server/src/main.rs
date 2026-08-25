@@ -53,7 +53,10 @@ async fn main() {
     let cli = Cli::parse();
 
     // 加载配置
-    let config_path = cli.config.as_deref().map(|p| p.to_string_lossy().to_string());
+    let config_path = cli
+        .config
+        .as_deref()
+        .map(|p| p.to_string_lossy().to_string());
     let mut config = match AppConfig::load(config_path.as_deref()) {
         Ok(c) => c,
         Err(e) => {
@@ -134,11 +137,13 @@ async fn main() {
             error!("Redis 连接失败: {}", e);
             error!("服务将继续启动，但依赖 Redis 的功能将不可用");
             // 即使失败也创建一个池对象（后续会自动重试）
-            cache::RedisPool::new(&config.redis).await.unwrap_or_else(|_| {
-                // 再次失败就退出
-                error!("无法创建 Redis 连接池，退出");
-                std::process::exit(1);
-            })
+            cache::RedisPool::new(&config.redis)
+                .await
+                .unwrap_or_else(|_| {
+                    // 再次失败就退出
+                    error!("无法创建 Redis 连接池，退出");
+                    std::process::exit(1);
+                })
         }
     };
 
@@ -188,8 +193,7 @@ async fn main() {
 
 /// 初始化日志
 fn init_logging(level: &str, json_format: bool) {
-    let filter = EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| EnvFilter::new(level));
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(level));
 
     if json_format {
         fmt()

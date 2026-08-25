@@ -20,7 +20,10 @@ impl RedisPool {
         let client = Client::open(config.url.as_str())?;
         let manager = ConnectionManager::new(client.clone()).await?;
 
-        info!("Redis 连接池已创建 (max_connections={})", config.max_connections);
+        info!(
+            "Redis 连接池已创建 (max_connections={})",
+            config.max_connections
+        );
 
         Ok(Self { client, manager })
     }

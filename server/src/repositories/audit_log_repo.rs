@@ -113,10 +113,7 @@ impl AuditLogRepository {
         let offset = (page.saturating_sub(1)) * page_size;
 
         // 查询总数
-        let count_sql = format!(
-            "SELECT COUNT(*) FROM sys_audit_logs WHERE {}",
-            where_clause
-        );
+        let count_sql = format!("SELECT COUNT(*) FROM sys_audit_logs WHERE {}", where_clause);
 
         let conn = pool.get().get().await?;
         let count_row = conn.query_one(&count_sql, &[]).await?;
@@ -131,9 +128,7 @@ impl AuditLogRepository {
              WHERE {}
              ORDER BY created_at DESC
              LIMIT {} OFFSET {}",
-            where_clause,
-            page_size,
-            offset
+            where_clause, page_size, offset
         );
 
         let rows = conn.query(&data_sql, &[]).await?;
@@ -143,10 +138,7 @@ impl AuditLogRepository {
     }
 
     /// 获取审计日志详情
-    pub async fn find_by_id(
-        pool: &DbPool,
-        log_id: uuid::Uuid,
-    ) -> anyhow::Result<Option<AuditLog>> {
+    pub async fn find_by_id(pool: &DbPool, log_id: uuid::Uuid) -> anyhow::Result<Option<AuditLog>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(

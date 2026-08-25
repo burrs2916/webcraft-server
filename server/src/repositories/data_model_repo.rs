@@ -12,10 +12,7 @@ pub struct DataModelRepository;
 
 impl DataModelRepository {
     /// 根据 ID 查找模型
-    pub async fn find_by_id(
-        pool: &DbPool,
-        model_id: Uuid,
-    ) -> anyhow::Result<Option<DataModel>> {
+    pub async fn find_by_id(pool: &DbPool, model_id: Uuid) -> anyhow::Result<Option<DataModel>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -37,10 +34,7 @@ impl DataModelRepository {
     }
 
     /// 根据编码查找模型
-    pub async fn find_by_code(
-        pool: &DbPool,
-        code: &str,
-    ) -> anyhow::Result<Option<DataModel>> {
+    pub async fn find_by_code(pool: &DbPool, code: &str) -> anyhow::Result<Option<DataModel>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -62,9 +56,7 @@ impl DataModelRepository {
     }
 
     /// 获取所有模型列表
-    pub async fn list_all(
-        pool: &DbPool,
-    ) -> anyhow::Result<Vec<DataModel>> {
+    pub async fn list_all(pool: &DbPool) -> anyhow::Result<Vec<DataModel>> {
         let conn = pool.get().get().await?;
         let rows = conn
             .query(
@@ -169,10 +161,7 @@ impl DataModelRepository {
     }
 
     /// 删除模型（软删除）
-    pub async fn delete(
-        pool: &DbPool,
-        model_id: Uuid,
-    ) -> anyhow::Result<bool> {
+    pub async fn delete(pool: &DbPool, model_id: Uuid) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let result = conn
             .execute(
@@ -186,10 +175,7 @@ impl DataModelRepository {
     }
 
     /// 检查模型编码是否已存在
-    pub async fn code_exists(
-        pool: &DbPool,
-        code: &str,
-    ) -> anyhow::Result<bool> {
+    pub async fn code_exists(pool: &DbPool, code: &str) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let row = conn
             .query_one(
@@ -202,10 +188,7 @@ impl DataModelRepository {
     }
 
     /// 检查表名是否已存在
-    pub async fn table_name_exists(
-        pool: &DbPool,
-        table_name: &str,
-    ) -> anyhow::Result<bool> {
+    pub async fn table_name_exists(pool: &DbPool, table_name: &str) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let row = conn
             .query_one(
@@ -291,10 +274,28 @@ impl DataModelRepository {
                            min_length, max_length, options, validation, component_type,
                            status, created_at, updated_at, deleted_at",
                 &[
-                    &model_id, &name, &code, &field_type, &column_name, &label, &description,
-                    &default_value, &placeholder, &sort, &req, &uniq,
-                    &search, &sortable_flag, &list, &form, &ro,
-                    &min_length, &max_length, &options, &validation, &component_type,
+                    &model_id,
+                    &name,
+                    &code,
+                    &field_type,
+                    &column_name,
+                    &label,
+                    &description,
+                    &default_value,
+                    &placeholder,
+                    &sort,
+                    &req,
+                    &uniq,
+                    &search,
+                    &sortable_flag,
+                    &list,
+                    &form,
+                    &ro,
+                    &min_length,
+                    &max_length,
+                    &options,
+                    &validation,
+                    &component_type,
                 ],
             )
             .await?;
@@ -366,11 +367,25 @@ impl DataModelRepository {
                            min_length, max_length, options, validation, component_type,
                            status, created_at, updated_at, deleted_at",
                 &[
-                    &new_name, &new_label, &new_desc, &new_default, &new_placeholder,
-                    &new_sort, &new_required, &new_searchable, &new_sortable,
-                    &new_list_show, &new_form_show, &new_read_only,
-                    &new_min_length, &new_max_length, &new_options, &new_validation,
-                    &new_component, &new_status, &field_id,
+                    &new_name,
+                    &new_label,
+                    &new_desc,
+                    &new_default,
+                    &new_placeholder,
+                    &new_sort,
+                    &new_required,
+                    &new_searchable,
+                    &new_sortable,
+                    &new_list_show,
+                    &new_form_show,
+                    &new_read_only,
+                    &new_min_length,
+                    &new_max_length,
+                    &new_options,
+                    &new_validation,
+                    &new_component,
+                    &new_status,
+                    &field_id,
                 ],
             )
             .await?;
@@ -406,10 +421,7 @@ impl DataModelRepository {
     }
 
     /// 删除字段（软删除）
-    pub async fn delete_field(
-        pool: &DbPool,
-        field_id: Uuid,
-    ) -> anyhow::Result<bool> {
+    pub async fn delete_field(pool: &DbPool, field_id: Uuid) -> anyhow::Result<bool> {
         let conn = pool.get().get().await?;
         let result = conn
             .execute(

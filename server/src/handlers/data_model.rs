@@ -4,9 +4,9 @@
 
 use axum::extract::{Extension, Path, Query, State};
 use axum::http::{header, StatusCode};
-use axum::Json;
 use axum::response::IntoResponse;
 use axum::response::Response;
+use axum::Json;
 use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
 use uuid::Uuid;
@@ -14,7 +14,10 @@ use uuid::Uuid;
 use crate::engine::data_model::DataModelEngine;
 use crate::middleware::auth::AuthUser;
 use crate::middleware::permission::UserPermissions;
-use crate::models::data_model::{CreateDataModelRequest, CreateFieldRequest, DataModelField, UpdateDataModelRequest, UpdateFieldRequest};
+use crate::models::data_model::{
+    CreateDataModelRequest, CreateFieldRequest, DataModelField, UpdateDataModelRequest,
+    UpdateFieldRequest,
+};
 use crate::repositories::data_model_repo::DataModelRepository;
 use crate::state::AppState;
 
@@ -94,10 +97,7 @@ fn created_response<T: Serialize>(data: T) -> Response {
 /// 检查是否是超级管理员
 fn require_super_admin(permissions: &UserPermissions) -> Result<(), Response> {
     if !permissions.is_super_admin {
-        return Err(error_response(
-            StatusCode::FORBIDDEN,
-            "需要超级管理员权限",
-        ));
+        return Err(error_response(StatusCode::FORBIDDEN, "需要超级管理员权限"));
     }
     Ok(())
 }
@@ -116,7 +116,10 @@ pub async fn list_models(
     match DataModelRepository::list_all(&state.db).await {
         Ok(models) => {
             let total = models.len();
-            success_response(ListResponse { items: models, total })
+            success_response(ListResponse {
+                items: models,
+                total,
+            })
         }
         Err(e) => {
             warn!("获取数据模型列表失败: {}", e);
@@ -168,7 +171,11 @@ pub async fn create_model(
     }
 
     // 验证表名安全
-    if !req.table_name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+    if !req
+        .table_name
+        .chars()
+        .all(|c| c.is_alphanumeric() || c == '_')
+    {
         return error_response(StatusCode::BAD_REQUEST, "表名只能包含字母、数字和下划线");
     }
 
@@ -320,7 +327,10 @@ pub async fn list_fields(
     match DataModelRepository::get_model_fields(&state.db, model_id).await {
         Ok(fields) => {
             let total = fields.len();
-            success_response(ListResponse { items: fields, total })
+            success_response(ListResponse {
+                items: fields,
+                total,
+            })
         }
         Err(e) => {
             warn!("获取字段列表失败: {}", e);
@@ -384,7 +394,11 @@ pub async fn create_field(
     }
 
     // 验证列名安全
-    if !req.column_name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+    if !req
+        .column_name
+        .chars()
+        .all(|c| c.is_alphanumeric() || c == '_')
+    {
         return error_response(StatusCode::BAD_REQUEST, "列名只能包含字母、数字和下划线");
     }
 
@@ -517,13 +531,14 @@ pub async fn data_list(
     Query(query): Query<ListQuery>,
 ) -> Response {
     // 加载模型和字段
-    let (model, fields) = match DataModelEngine::load_model_with_fields(&state.db, &model_code).await {
-        Ok(mf) => mf,
-        Err(e) => {
-            warn!("加载数据模型失败: {} - {}", model_code, e);
-            return error_response(StatusCode::NOT_FOUND, "数据模型不存在");
-        }
-    };
+    let (model, fields) =
+        match DataModelEngine::load_model_with_fields(&state.db, &model_code).await {
+            Ok(mf) => mf,
+            Err(e) => {
+                warn!("加载数据模型失败: {} - {}", model_code, e);
+                return error_response(StatusCode::NOT_FOUND, "数据模型不存在");
+            }
+        };
 
     // 检查模型状态
     if !model.is_active() {
@@ -551,14 +566,12 @@ pub async fn data_list(
     )
     .await
     {
-        Ok((items, total)) => {
-            success_response(serde_json::json!({
-                "items": items,
-                "total": total,
-                "page": page,
-                "page_size": page_size,
-            }))
-        }
+        Ok((items, total)) => success_response(serde_json::json!({
+            "items": items,
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+        })),
         Err(e) => {
             warn!("动态数据列表查询失败: {} - {}", model_code, e);
             error_response(StatusCode::INTERNAL_SERVER_ERROR, "查询失败")
@@ -573,13 +586,14 @@ pub async fn data_get(
     Extension(_permissions): Extension<UserPermissions>,
     Path((model_code, id)): Path<(String, Uuid)>,
 ) -> Response {
-    let (model, fields) = match DataModelEngine::load_model_with_fields(&state.db, &model_code).await {
-        Ok(mf) => mf,
-        Err(e) => {
-            warn!("加载数据模型失败: {} - {}", model_code, e);
-            return error_response(StatusCode::NOT_FOUND, "数据模型不存在");
-        }
-    };
+    let (model, fields) =
+        match DataModelEngine::load_model_with_fields(&state.db, &model_code).await {
+            Ok(mf) => mf,
+            Err(e) => {
+                warn!("加载数据模型失败: {} - {}", model_code, e);
+                return error_response(StatusCode::NOT_FOUND, "数据模型不存在");
+            }
+        };
 
     if !model.is_active() {
         return error_response(StatusCode::FORBIDDEN, "数据模型已禁用");
@@ -607,13 +621,14 @@ pub async fn data_create(
     Path(model_code): Path<String>,
     Json(data): Json<serde_json::Value>,
 ) -> Response {
-    let (model, fields) = match DataModelEngine::load_model_with_fields(&state.db, &model_code).await {
-        Ok(mf) => mf,
-        Err(e) => {
-            warn!("加载数据模型失败: {} - {}", model_code, e);
-            return error_response(StatusCode::NOT_FOUND, "数据模型不存在");
-        }
-    };
+    let (model, fields) =
+        match DataModelEngine::load_model_with_fields(&state.db, &model_code).await {
+            Ok(mf) => mf,
+            Err(e) => {
+                warn!("加载数据模型失败: {} - {}", model_code, e);
+                return error_response(StatusCode::NOT_FOUND, "数据模型不存在");
+            }
+        };
 
     if !model.is_active() {
         return error_response(StatusCode::FORBIDDEN, "数据模型已禁用");
@@ -660,13 +675,14 @@ pub async fn data_update(
     Path((model_code, id)): Path<(String, Uuid)>,
     Json(data): Json<serde_json::Value>,
 ) -> Response {
-    let (model, fields) = match DataModelEngine::load_model_with_fields(&state.db, &model_code).await {
-        Ok(mf) => mf,
-        Err(e) => {
-            warn!("加载数据模型失败: {} - {}", model_code, e);
-            return error_response(StatusCode::NOT_FOUND, "数据模型不存在");
-        }
-    };
+    let (model, fields) =
+        match DataModelEngine::load_model_with_fields(&state.db, &model_code).await {
+            Ok(mf) => mf,
+            Err(e) => {
+                warn!("加载数据模型失败: {} - {}", model_code, e);
+                return error_response(StatusCode::NOT_FOUND, "数据模型不存在");
+            }
+        };
 
     if !model.is_active() {
         return error_response(StatusCode::FORBIDDEN, "数据模型已禁用");
@@ -696,13 +712,14 @@ pub async fn data_delete(
     Extension(_permissions): Extension<UserPermissions>,
     Path((model_code, id)): Path<(String, Uuid)>,
 ) -> Response {
-    let (model, _fields) = match DataModelEngine::load_model_with_fields(&state.db, &model_code).await {
-        Ok(mf) => mf,
-        Err(e) => {
-            warn!("加载数据模型失败: {} - {}", model_code, e);
-            return error_response(StatusCode::NOT_FOUND, "数据模型不存在");
-        }
-    };
+    let (model, _fields) =
+        match DataModelEngine::load_model_with_fields(&state.db, &model_code).await {
+            Ok(mf) => mf,
+            Err(e) => {
+                warn!("加载数据模型失败: {} - {}", model_code, e);
+                return error_response(StatusCode::NOT_FOUND, "数据模型不存在");
+            }
+        };
 
     if !model.is_active() {
         return error_response(StatusCode::FORBIDDEN, "数据模型已禁用");

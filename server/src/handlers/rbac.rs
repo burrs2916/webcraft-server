@@ -4,9 +4,9 @@
 
 use axum::extract::{Extension, Path, State};
 use axum::http::{header, StatusCode};
-use axum::Json;
 use axum::response::IntoResponse;
 use axum::response::Response;
+use axum::Json;
 use serde::Serialize;
 use tracing::{info, warn};
 use uuid::Uuid;
@@ -86,10 +86,7 @@ fn created_response<T: Serialize>(data: T) -> Response {
 /// 检查是否是超级管理员
 fn require_super_admin(permissions: &UserPermissions) -> Result<(), Response> {
     if !permissions.is_super_admin {
-        return Err(error_response(
-            StatusCode::FORBIDDEN,
-            "需要超级管理员权限",
-        ));
+        return Err(error_response(StatusCode::FORBIDDEN, "需要超级管理员权限"));
     }
     Ok(())
 }
@@ -108,7 +105,10 @@ pub async fn list_roles(
     match RoleRepository::list_all(&state.db).await {
         Ok(roles) => {
             let total = roles.len();
-            success_response(ListResponse { items: roles, total })
+            success_response(ListResponse {
+                items: roles,
+                total,
+            })
         }
         Err(e) => {
             warn!("获取角色列表失败: {}", e);
@@ -273,7 +273,10 @@ pub async fn list_permissions(
     match PermissionRepository::list_all(&state.db).await {
         Ok(perms) => {
             let total = perms.len();
-            success_response(ListResponse { items: perms, total })
+            success_response(ListResponse {
+                items: perms,
+                total,
+            })
         }
         Err(e) => {
             warn!("获取权限列表失败: {}", e);
@@ -438,7 +441,10 @@ pub async fn get_role_permissions(
     match PermissionRepository::get_role_permissions(&state.db, role_id).await {
         Ok(perms) => {
             let total = perms.len();
-            success_response(ListResponse { items: perms, total })
+            success_response(ListResponse {
+                items: perms,
+                total,
+            })
         }
         Err(e) => {
             warn!("获取角色权限失败: {}", e);
@@ -474,7 +480,9 @@ pub async fn assign_permissions_to_role(
         }
     }
 
-    match PermissionRepository::assign_permissions_to_role(&state.db, role_id, &req.permission_ids).await {
+    match PermissionRepository::assign_permissions_to_role(&state.db, role_id, &req.permission_ids)
+        .await
+    {
         Ok(_) => {
             info!("角色权限分配成功: role_id={}", role_id);
             success_response(serde_json::json!({"success": true}))
@@ -513,7 +521,10 @@ pub async fn get_user_roles(
     match RoleRepository::get_user_roles(&state.db, user_id).await {
         Ok(roles) => {
             let total = roles.len();
-            success_response(ListResponse { items: roles, total })
+            success_response(ListResponse {
+                items: roles,
+                total,
+            })
         }
         Err(e) => {
             warn!("获取用户角色失败: {}", e);
@@ -567,7 +578,10 @@ pub async fn my_permissions(
     match PermissionRepository::get_user_permissions(&state.db, auth_user.user_id).await {
         Ok(perms) => {
             let total = perms.len();
-            success_response(ListResponse { items: perms, total })
+            success_response(ListResponse {
+                items: perms,
+                total,
+            })
         }
         Err(e) => {
             warn!("获取用户权限失败: {}", e);
@@ -584,7 +598,10 @@ pub async fn my_roles(
     match RoleRepository::get_user_roles(&state.db, auth_user.user_id).await {
         Ok(roles) => {
             let total = roles.len();
-            success_response(ListResponse { items: roles, total })
+            success_response(ListResponse {
+                items: roles,
+                total,
+            })
         }
         Err(e) => {
             warn!("获取用户角色失败: {}", e);

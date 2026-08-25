@@ -99,7 +99,8 @@ fn unauthorized_response(message: &str) -> Response {
     (
         StatusCode::UNAUTHORIZED,
         [(header::CONTENT_TYPE, "application/json; charset=utf-8")],
-        serde_json::to_string(&body).unwrap_or_else(|_| r#"{"code":401,"message":"Unauthorized"}"#.to_string()),
+        serde_json::to_string(&body)
+            .unwrap_or_else(|_| r#"{"code":401,"message":"Unauthorized"}"#.to_string()),
     )
         .into_response()
 }
