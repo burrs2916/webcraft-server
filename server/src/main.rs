@@ -39,6 +39,10 @@ use state::AppState;
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
 struct Cli {
+    /// 子命令（不提供则正常启动服务）
+    #[command(subcommand)]
+    command: Option<Command>,
+
     /// 配置文件路径
     #[arg(short, long, value_name = "FILE")]
     config: Option<PathBuf>,
@@ -48,9 +52,53 @@ struct Cli {
     work_dir: Option<PathBuf>,
 }
 
+/// 子命令
+#[derive(clap::Subcommand, Debug)]
+enum Command {
+    /// 执行数据库迁移后退出（不启动 HTTP 服务）
+    Migrate {
+        /// 配置文件路径
+        config: PathBuf,
+    },
+}
+
 #[tokio::main]
 async fn main() {
     let cli = Cli::parse();
+
+    // migrate 子命令：仅执行迁移后退出，供部署流水线显式调用
+    if let Some(Command::Migrate { config }) = &cli.command {
+        let cfg = match AppConfig::load(Some(&config.to_string_lossy())) {
+            Ok(c) => c,
+            Err(e) => {
+                eprintln!("加载配置失败: {}", e);
+                std::process::exit(1);
+            }
+        };
+        init_logging(&cfg.log.level, cfg.log.json_format);
+        info!("========================================");
+        info!("  webcraft-server migrate v{}", env!("CARGO_PKG_VERSION"));
+        info!("========================================");
+        info!("数据库: {}", mask_db_url(&cfg.database.url));
+
+        let db_pool = match db::DbPool::new(&cfg.database).await {
+            Ok(pool) => pool,
+            Err(e) => {
+                error!("数据库连接失败: {}", e);
+                std::process::exit(1);
+            }
+        };
+        match db::migration::run_migrations(db_pool.get(), &cfg.database.url).await {
+            Ok(_) => {
+                info!("数据库迁移完成");
+                std::process::exit(0);
+            }
+            Err(e) => {
+                error!("数据库迁移失败: {}", e);
+                std::process::exit(1);
+            }
+        }
+    }
 
     // 加载配置
     let config_path = cli
@@ -121,29 +169,21 @@ async fn main() {
         }
     }
 
-    // 连接 Redis
-    info!("正在连接 Redis...");
+    // 连接 Redis（惰性建连：Redis 不可用时服务仍能启动，操作时自动重连）
+    info!("正在初始化 Redis 连接池...");
     let redis_pool = match cache::RedisPool::new(&config.redis).await {
         Ok(pool) => {
             if pool.ping().await {
                 info!("Redis 连接成功");
             } else {
-                error!("Redis 连接失败（ping 无响应）");
-                error!("服务将继续启动，但依赖 Redis 的功能将不可用");
+                warn!("Redis 连接失败（ping 无响应），依赖 Redis 的功能暂不可用，将自动重连");
             }
             pool
         }
         Err(e) => {
-            error!("Redis 连接失败: {}", e);
-            error!("服务将继续启动，但依赖 Redis 的功能将不可用");
-            // 即使失败也创建一个池对象（后续会自动重试）
-            cache::RedisPool::new(&config.redis)
-                .await
-                .unwrap_or_else(|_| {
-                    // 再次失败就退出
-                    error!("无法创建 Redis 连接池，退出");
-                    std::process::exit(1);
-                })
+            // 仅 URL 非法等配置错误才会走到这里
+            error!("Redis 连接池创建失败（配置错误）: {}", e);
+            std::process::exit(1);
         }
     };
 
@@ -179,8 +219,11 @@ async fn main() {
     info!("健康检查: http://{}/healthz", addr);
     info!("按 Ctrl+C 停止服务");
 
-    // 启动服务
-    match axum::serve(listener, app).await {
+    // 启动服务（SIGTERM/SIGINT 触发优雅关闭，让在途请求处理完再退出）
+    match axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+    {
         Ok(_) => {
             info!("服务已停止");
         }
@@ -189,6 +232,30 @@ async fn main() {
             std::process::exit(1);
         }
     }
+}
+
+/// 等待停止信号（systemd stop 发送 SIGTERM，Ctrl+C 发送 SIGINT）
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut sig) => {
+                sig.recv().await;
+            }
+            Err(_) => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = terminate => {},
+    }
+    info!("收到停止信号，正在优雅关闭...");
 }
 
 /// 初始化日志

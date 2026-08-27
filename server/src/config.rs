@@ -7,13 +7,21 @@ use serde::Deserialize;
 use std::path::PathBuf;
 
 /// 根配置
+///
+/// 各 section 均可省略（使用字段级默认值），空配置文件/无配置文件也能加载
 #[derive(Debug, Clone, Deserialize)]
 pub struct AppConfig {
+    #[serde(default)]
     pub server: ServerConfig,
+    #[serde(default)]
     pub database: DatabaseConfig,
+    #[serde(default)]
     pub redis: RedisConfig,
+    #[serde(default)]
     pub static_files: StaticConfig,
+    #[serde(default)]
     pub jwt: JwtConfig,
+    #[serde(default)]
     pub log: LogConfig,
 }
 
@@ -182,6 +190,29 @@ fn default_log_level() -> String {
     "info".to_string()
 }
 
+// 各 section 所有字段都有 serde default，空 TOML 反序列化即得默认值，
+// 以此实现 Default 供 AppConfig 的 #[serde(default)] 使用
+macro_rules! impl_default_via_toml {
+    ($($t:ty),* $(,)?) => {
+        $(
+            impl Default for $t {
+                fn default() -> Self {
+                    toml::from_str("").expect("所有字段均有 serde 默认值")
+                }
+            }
+        )*
+    };
+}
+
+impl_default_via_toml!(
+    ServerConfig,
+    DatabaseConfig,
+    RedisConfig,
+    StaticConfig,
+    JwtConfig,
+    LogConfig,
+);
+
 impl AppConfig {
     /// 从配置文件加载，环境变量会覆盖配置文件中的值
     pub fn load(config_path: Option<&str>) -> anyhow::Result<Self> {
@@ -202,7 +233,7 @@ impl AppConfig {
             let content = std::fs::read_to_string(&path)?;
             toml::from_str(&content)?
         } else {
-            // 配置文件不存在，使用默认值
+            // 配置文件不存在，使用默认值（各 section 均有默认值，空 TOML 可反序列化）
             toml::from_str("")?
         };
 
