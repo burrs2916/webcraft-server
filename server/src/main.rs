@@ -228,7 +228,10 @@ async fn main() {
     let addr: SocketAddr = match format!("{}:{}", config.server.host, config.server.port).parse() {
         Ok(a) => a,
         Err(e) => {
-            error!("无效的监听地址 {}:{}: {}", config.server.host, config.server.port, e);
+            error!(
+                "无效的监听地址 {}:{}: {}",
+                config.server.host, config.server.port, e
+            );
             std::process::exit(1);
         }
     };
@@ -338,7 +341,10 @@ fn init_panic_hook() {
             })
             .unwrap_or_else(|| {
                 // payload 既非 String 也非 &str：用其类型名标注，便于定位
-                format!("<panic payload 类型: {}>", std::any::type_name_of_val(info.payload()))
+                format!(
+                    "<panic payload 类型: {}>",
+                    std::any::type_name_of_val(info.payload())
+                )
             });
 
         // 尝试获取 backtrace（需要 RUST_BACKTRACE=1 或 RUST_BACKTRACE=full）
@@ -358,9 +364,7 @@ fn init_panic_hook() {
              ===============================================================================",
             location,
             message,
-            std::thread::current()
-                .name()
-                .unwrap_or("<unnamed>"),
+            std::thread::current().name().unwrap_or("<unnamed>"),
             if has_backtrace {
                 "（完整 backtrace 已捕获）"
             } else {

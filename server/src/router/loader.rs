@@ -33,7 +33,9 @@ impl RouteLoader {
         info!("已注册健康检查路由: GET /healthz");
 
         // 第二步：注册内置认证路由（不需要认证）
-        match Self::safe_register("认证路由", || Self::register_auth_routes(router.clone())) {
+        match Self::safe_register("认证路由", || {
+            Self::register_auth_routes(router.clone())
+        }) {
             Ok(r) => {
                 router = r;
                 info!("内置认证路由注册成功");
@@ -124,10 +126,16 @@ impl RouteLoader {
                     }) {
                         Ok(r) => {
                             router = r;
-                            info!("  注册路由: GET {} -> {}（仅根路径，通配路径冲突已跳过）", route.path, route.handler);
+                            info!(
+                                "  注册路由: GET {} -> {}（仅根路径，通配路径冲突已跳过）",
+                                route.path, route.handler
+                            );
                         }
                         Err(e) => {
-                            error!("  注册静态文件根路径失败: {} -> {}，原因: {}", route.path, route.handler, e);
+                            error!(
+                                "  注册静态文件根路径失败: {} -> {}，原因: {}",
+                                route.path, route.handler, e
+                            );
                             seen.remove(&key);
                         }
                     }
@@ -147,7 +155,10 @@ impl RouteLoader {
             match result {
                 Ok(r) => {
                     router = r;
-                    info!("  注册路由: {} {} -> {}", route_method, route_path, route_handler);
+                    info!(
+                        "  注册路由: {} {} -> {}",
+                        route_method, route_path, route_handler
+                    );
                 }
                 Err(payload) => {
                     let msg = payload
@@ -165,7 +176,10 @@ impl RouteLoader {
             }
         }
 
-        info!("路由构建完成，共注册 {} 条动态路由（内置路由已单独统计）", routes.len());
+        info!(
+            "路由构建完成，共注册 {} 条动态路由（内置路由已单独统计）",
+            routes.len()
+        );
         router
     }
 
