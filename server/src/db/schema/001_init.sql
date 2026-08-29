@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS sys_routes (
     cache_ttl       INTEGER,                             -- 响应缓存时间（秒）
     enabled         BOOLEAN NOT NULL DEFAULT TRUE,
     sort_order      INTEGER NOT NULL DEFAULT 0,          -- 排序（越小越靠前）
+    description     VARCHAR(255),                         -- 路由说明
     config_json     JSONB,                               -- handler 自定义配置
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()

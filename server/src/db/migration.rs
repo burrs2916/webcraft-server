@@ -84,12 +84,25 @@ pub async fn run_migrations(
             }
             Err(e) => {
                 let _ = tx.rollback().await;
-                warn!("迁移 [{:03}] {} 失败: {}", m.version, m.name, e);
+                // 尽可能打印详细的 PG 错误信息（列名/约束/具体 SQL 错误），
+                // tokio_postgres::Error 的 Display 默认只给 "db error"，
+                // 必须访问 .as_db_error() 才能拿到真实原因。
+                let detail = if let Some(db_err) = e.as_db_error() {
+                    format!(
+                        "{} ({}: {})",
+                        db_err.message(),
+                        db_err.code().code(),
+                        db_err.detail().unwrap_or("无详情")
+                    )
+                } else {
+                    e.to_string()
+                };
+                warn!("迁移 [{:03}] {} 失败: {}", m.version, m.name, detail);
                 return Err(anyhow::anyhow!(
                     "迁移失败 [{}] {}: {}",
                     m.version,
                     m.name,
-                    e
+                    detail
                 ));
             }
         }

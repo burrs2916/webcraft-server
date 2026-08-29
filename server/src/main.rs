@@ -76,6 +76,7 @@ async fn main() {
             }
         };
         init_logging(&cfg.log.level, cfg.log.json_format);
+        init_panic_hook();
         info!("========================================");
         info!("  webcraft-server migrate v{}", env!("CARGO_PKG_VERSION"));
         info!("========================================");
@@ -120,6 +121,9 @@ async fn main() {
 
     // 初始化日志
     init_logging(&config.log.level, config.log.json_format);
+
+    // 设置全局 panic hook，确保 panic 信息被完整记录到日志
+    init_panic_hook();
 
     info!("========================================");
     info!("  webcraft-server v{}", env!("CARGO_PKG_VERSION"));
@@ -194,11 +198,26 @@ async fn main() {
     info!("正在加载动态路由...");
     let app_router = router::RouteLoader::build_router(&state).await;
 
-    // 注册中间件
-    let app_with_state = build_middleware(app_router);
+    // 注册中间件（带 panic 保护）
+    let state_clone = state.clone();
+    let app_with_state = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        build_middleware(app_router)
+    })) {
+        Ok(r) => r,
+        Err(e) => {
+            let msg = e
+                .downcast_ref::<String>()
+                .map(|s| s.as_str())
+                .or_else(|| e.downcast_ref::<&str>().copied())
+                .unwrap_or("未知错误");
+            error!("中间件注册失败，使用无中间件的最小路由: {}", msg);
+            // 回退到只有健康检查的最小路由
+            Router::new().route("/healthz", axum::routing::get(handlers::health::check))
+        }
+    };
 
     // 提供状态，将 Router<AppState> 转换为 Router<()>
-    let app = app_with_state.with_state(state.clone());
+    let app = app_with_state.with_state(state_clone);
 
     // 启动 HTTP 服务
     let addr: SocketAddr = format!("{}:{}", config.server.host, config.server.port)
@@ -275,6 +294,72 @@ fn init_logging(level: &str, json_format: bool) {
             .compact()
             .init();
     }
+}
+
+/// 初始化全局 panic hook
+///
+/// 将 panic 信息和 backtrace 完整地输出到日志，
+/// 避免部署时只能看到 "panicked at file:line:col" 却不知道具体原因。
+fn init_panic_hook() {
+    // 保留默认 hook，先让它把 Rust 原生 panic 行（含完整消息，无论 payload 是
+    // String / &str / 还是其它类型）原样打到 stderr，再由我们补一份结构化日志。
+    // 否则像 `panicked at file:line:col:` 这种空消息的 panic 会被我们自己的
+    // `<无 panic 消息>` 兜底吞掉真实原因。
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        // 先走默认 hook：保证原生 `panicked at ...: <完整消息>` 不丢失
+        default_hook(info);
+
+        let location = info
+            .location()
+            .map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column()))
+            .unwrap_or_else(|| "<未知位置>".to_string());
+
+        // 优先取 String / &str；再尝试 Box<String>；都取不到则用类型名兜底，
+        // 不再简单地写「<无 panic 消息>」掩盖原因。
+        let message: String = info
+            .payload()
+            .downcast_ref::<String>()
+            .map(|s| s.clone())
+            .or_else(|| info.payload().downcast_ref::<&str>().map(|s| s.to_string()))
+            .or_else(|| {
+                info.payload()
+                    .downcast_ref::<std::boxed::Box<String>>()
+                    .map(|s| (*s.clone()))
+            })
+            .unwrap_or_else(|| {
+                // payload 既非 String 也非 &str：用其类型名标注，便于定位
+                format!("<panic payload 类型: {}>", std::any::type_name_of_val(info.payload()))
+            });
+
+        // 尝试获取 backtrace（需要 RUST_BACKTRACE=1 或 RUST_BACKTRACE=full）
+        let backtrace = std::backtrace::Backtrace::capture();
+        let has_backtrace = matches!(
+            backtrace.status(),
+            std::backtrace::BacktraceStatus::Captured
+        );
+
+        error!(
+            "==================================== PANIC ====================================\n\
+             位置: {}\n\
+             消息: {}\n\
+             线程: {}\n\
+             {}\n\
+             堆栈跟踪:\n{}\n\
+             ===============================================================================",
+            location,
+            message,
+            std::thread::current()
+                .name()
+                .unwrap_or("<unnamed>"),
+            if has_backtrace {
+                "（完整 backtrace 已捕获）"
+            } else {
+                "（未捕获 backtrace，设置 RUST_BACKTRACE=1 可查看详细堆栈）"
+            },
+            backtrace,
+        );
+    }));
 }
 
 /// 构建中间件栈
