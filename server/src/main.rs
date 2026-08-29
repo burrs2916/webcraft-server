@@ -147,6 +147,7 @@ async fn main() {
     };
 
     // 执行数据库迁移
+    let mut migration_ok = true;
     if config.database.auto_migrate {
         info!("正在执行数据库迁移...");
         match db::migration::run_migrations(db_pool.get(), &config.database.url).await {
@@ -154,6 +155,7 @@ async fn main() {
                 info!("数据库迁移完成");
             }
             Err(e) => {
+                migration_ok = false;
                 error!("数据库迁移失败: {}", e);
                 error!("服务将在未完成迁移的状态下启动，部分功能可能不可用");
             }
@@ -161,6 +163,7 @@ async fn main() {
     }
 
     // 初始化种子数据
+    let mut seed_ok = true;
     if config.database.auto_migrate {
         info!("正在初始化系统种子数据...");
         match db::seeder::SystemSeeder::seed(&db_pool).await {
@@ -168,6 +171,7 @@ async fn main() {
                 info!("系统种子数据初始化完成");
             }
             Err(e) => {
+                seed_ok = false;
                 warn!("系统种子数据初始化失败: {}", e);
             }
         }
@@ -191,8 +195,9 @@ async fn main() {
         }
     };
 
-    // 构建应用状态
-    let state = AppState::new(config.clone(), db_pool, redis_pool);
+    // 构建应用状态（migration_ok && seed_ok 时标记 ready，供 /healthz 反映就绪状态）
+    let mut state = AppState::new(config.clone(), db_pool, redis_pool);
+    state.ready = migration_ok && seed_ok;
 
     // 构建动态路由
     info!("正在加载动态路由...");
@@ -220,9 +225,13 @@ async fn main() {
     let app = app_with_state.with_state(state_clone);
 
     // 启动 HTTP 服务
-    let addr: SocketAddr = format!("{}:{}", config.server.host, config.server.port)
-        .parse()
-        .expect("无效的监听地址");
+    let addr: SocketAddr = match format!("{}:{}", config.server.host, config.server.port).parse() {
+        Ok(a) => a,
+        Err(e) => {
+            error!("无效的监听地址 {}:{}: {}", config.server.host, config.server.port, e);
+            std::process::exit(1);
+        }
+    };
 
     info!("服务启动中，监听 {}", addr);
 

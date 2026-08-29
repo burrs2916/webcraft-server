@@ -13,6 +13,12 @@ use crate::state::AppState;
 pub struct HealthResponse {
     pub status: &'static str,
     pub version: &'static str,
+    /// git commit 短哈希（供运维端比对远程运行的精确构建版本）
+    pub commit: &'static str,
+    /// 构建时间（UTC RFC3339）
+    pub build_time: &'static str,
+    /// 就绪标志：true 表示迁移与种子初始化均成功，可对外提供服务
+    pub ready: bool,
     pub database: String,
     pub redis: String,
     pub timestamp: String,
@@ -41,7 +47,10 @@ pub async fn check(State(state): State<AppState>) -> Json<HealthResponse> {
 
     Json(HealthResponse {
         status,
-        version: state.version,
+        version: state.version.version,
+        commit: state.version.commit,
+        build_time: state.version.build_time,
+        ready: state.ready,
         database: db_status,
         redis: redis_status,
         timestamp: chrono::Utc::now().to_rfc3339(),
